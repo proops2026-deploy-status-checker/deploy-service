@@ -54,6 +54,20 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
   }
 
   if (err instanceof HttpError) {
+    // 5xx means we failed the caller: log it so the Errors panel has a matching log line.
+    if (err.status >= 500) {
+      console.error(
+        JSON.stringify({
+          level: "error",
+          msg: err.message,
+          code: err.code,
+          status: err.status,
+          request_id: res.locals.requestId,
+          method: req.method,
+          path: req.path
+        })
+      );
+    }
     res.status(err.status).json({ error: { code: err.code, message: err.message, ...err.extra } });
     return;
   }

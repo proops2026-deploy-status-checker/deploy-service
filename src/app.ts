@@ -3,6 +3,7 @@ import type { DeployRepository, OverviewCache } from "./domain";
 import { encodeCursor } from "./cursor";
 import { toDeployDto } from "./dto";
 import { HttpError, errorHandler, notFound, requestId } from "./http";
+import { metricsMiddleware, registry } from "./metrics";
 import { createDeployBody, deployIdParams, listDeploysQuery, patchDeployBody } from "./validation";
 
 export interface AppDependencies {
@@ -23,7 +24,18 @@ export function createApp({ repo, cache }: AppDependencies) {
   const app = express();
   app.disable("x-powered-by");
   app.use(requestId);
+  app.use(metricsMiddleware);
   app.use(express.json({ limit: "100kb" }));
+
+  app.get("/metrics", async (_req, res) => {
+    res.set("Content-Type", registry.contentType);
+    res.end(await registry.metrics());
+  });
+
+  // Day 31 RED dashboard: on-demand 500 to prove the Errors panel + logs panel work.
+  app.get("/debug/fail", () => {
+    throw new HttpError(500, "FORCED_FAILURE", "Forced failure for observability test");
+  });
 
   app.get("/health", async (_req, res) => {
     try {
