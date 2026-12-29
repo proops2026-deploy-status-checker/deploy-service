@@ -9,7 +9,7 @@ spec:
       restartPolicy: Never
       containers:
         - name: migrate
-          image: 241533152550.dkr.ecr.us-west-2.amazonaws.com/deploy-service-migrate:v1
+          image: duccp/dsc-deploy-service-migrate:day31
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:
